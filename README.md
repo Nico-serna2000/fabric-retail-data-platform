@@ -10,7 +10,7 @@ A cloud-based batch analytics platform that transforms historical retail transac
 
 | 541,909 | 99.03% | 0 | £9.75M |
 | :---: | :---: | :---: | :---: |
-| Source transaction lines | Accepted records | Silver–Gold row difference | Net transaction value |
+| Source transaction lines | Acceptance rate | Silver–Gold row difference | Net transaction value |
 
 ![Business overview — Power BI](screenshots/business_overview.png)
 
@@ -71,7 +71,9 @@ Exact-match deduplication is an explicit assumption because the source has no li
 
 The Gold layer uses a star schema: one transaction-line fact table and four dimensions (customer, product, date and country). A transactional stored procedure refreshes the warehouse and reconciles row counts and signed monetary amounts.
 
-The Direct Lake model retains four one-to-many commercial relationships, plus two independent operational audit tables.
+The Direct Lake model contains seven tables, four one-to-many commercial relationships and 21 DAX measures, including two independent operational audit tables.
+
+[Warehouse SQL project](sql/warehouse/) · [Gold refresh procedure](sql/warehouse/dbo/StoredProcedures/usp_Refresh_Gold.sql) · [Semantic model (TMDL)](semantic_model/SM_Retail_Analytics/)
 
 ![Direct Lake semantic model and star schema](screenshots/semantic_model.png)
 
@@ -87,7 +89,7 @@ The six-activity Fabric pipeline runs sequentially using success dependencies:
 - Python starts and monitors runs using the Fabric REST API.
 - Execution history is synchronized into SQL through ODBC using Microsoft Entra ID browser authentication, without storing credentials in the scripts.
 
-[Pipeline launcher](automation/run_pipeline.py) · [History synchronizer](automation/sync_pipeline_history_v2.py) · [Audit SQL](sql/audit_tables.sql)
+[Pipeline definition](pipelines/PL_Retail_EndToEnd/pipeline-content.json) · [Pipeline launcher](automation/run_pipeline.py) · [History synchronizer](automation/sync_pipeline_history_v2.py) · [Quality audit procedure](sql/warehouse/dbo/StoredProcedures/usp_Log_Data_Quality.sql)
 
 ## Observability
 
@@ -114,16 +116,26 @@ Net transaction value is a signed sum of transaction lines, not audited revenue.
 
 | Directory | Contents |
 |---|---|
-| [notebooks/](notebooks/) | Bronze and Silver PySpark notebook templates |
-| [sql/](sql/) | Audit tables and validation queries |
+| [notebooks/](notebooks/) | Two sanitized deployed PySpark notebooks |
+| [pipelines/](pipelines/) | Exported six-activity Fabric pipeline definition |
+| [sql/](sql/) | Warehouse SQL project, seven table definitions, two stored procedures and validation scripts |
+| [semantic_model/](semantic_model/) | Direct Lake TMDL definition, seven tables, four relationships and 21 DAX measures |
 | [automation/](automation/) | Python pipeline launcher and REST API history synchronization |
 | [powerbi/](powerbi/) | Programmatic V9 report generator |
 | [docs/](docs/) | Setup and deployment notes |
 | [screenshots/](screenshots/) | Implementation and report evidence |
 
-See [setup and reproducibility notes](docs/setup.md) for workspace requirements, dependencies, execution instructions and remaining exports.
+### Reproduce the project
 
-**Scope and limitations:** historical full-refresh batch processing, interactive authentication, no concurrent refresh/sync guarantee, and no unattended monitoring service. The quality gate runs after Gold refresh and does not undo an already committed update. The repository is a portfolio snapshot; exact deployed Gold SQL, pipeline and semantic model exports are still required for complete reproduction.
+1. Create the target Fabric workspace, lakehouses and warehouse.
+2. Download the source dataset and run the Bronze and Silver notebooks.
+3. Create the Gold schema, initialize the date dimension, and run the refresh and reconciliation.
+4. Rebind the exported pipeline and Direct Lake model to the target workspace.
+5. Run the pipeline, synchronize its history and connect a Power BI report.
+
+Follow the [setup guide](docs/setup.md) and [export and resource-binding notes](docs/export_notes.md) for the actual execution order and configuration details.
+
+**Scope and limitations:** historical full-refresh batch processing, interactive authentication, no concurrent refresh/sync guarantee, and no unattended monitoring service. The quality gate runs after Gold refresh and does not undo an already committed update. The repository includes sanitized definitions exported from the deployed notebooks, Warehouse, pipeline and semantic model. Resource identifiers must be rebound in the target environment. The date seed helper was added for reconstruction and the V9 report generator requires an existing V8 PBIR report; the source report definition was not included in the exports. A clean deployment in another tenant has not been tested.
 
 ## Data source
 
