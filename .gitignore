@@ -18,3 +18,12 @@ __pycache__/
 *.py[cod]
 .venv/
 .ipynb_checkpoints/
+
+# Private Fabric exports and local deployment copies
+exports_private/
+exports_local/
+WH_Gold.zip
+*.local.json
+*.local.tmdl
+**/bin/
+**/obj/
