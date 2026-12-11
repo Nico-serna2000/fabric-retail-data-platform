@@ -1,17 +1,38 @@
 # Setup and reproducibility
 
-This snapshot contains the notebook templates and Python scripts used in the project. The exact deployed Gold SQL, Fabric pipeline definition, current notebook attachments and semantic model definition still need to be exported from the original workspace for full reproducibility.
+This repository contains sanitized exports of the deployed Fabric notebooks, pipeline, Warehouse SQL project and Direct Lake semantic model, plus local Python automation and the V9 report generator. Follow this guide for manual reconstruction. See [export notes](export_notes.md) for all resource bindings and limitations. Do not deploy the placeholder definitions unchanged.
 
 ## Workspace
 
 Use a Fabric-enabled workspace named `Retail Data Platform`, with `LH_Bronze`, `LH_Silver`, `WH_Gold`, `PL_Retail_EndToEnd` and `SM_Retail_Analytics`.
 
-1. Download the UCI Online Retail Excel file, convert it to CSV with headers using pandas, and upload it as `Files/online_retail.csv` in Bronze.
-2. Import both notebooks, attach their respective default Lakehouses, and run Bronze before Silver. The templates assume Fabric notebook utilities and an attached Lakehouse. Export the actual working versions to preserve any session configuration changes made during deployment.
-3. Set up the Gold star schema (`fact_sales`, `dim_customer`, `dim_product`, `dim_date`, `dim_country`) and the transactional refresh procedure `dbo.usp_Refresh_Gold`. Export the actual SQL from the Warehouse to reproduce this step.
-4. Create the audit tables with `sql/audit_tables.sql`. Export `dbo.usp_Log_Data_Quality` from the Warehouse as well.
-5. The pipeline uses success dependencies: Bronze notebook → Spark resource wait → Silver notebook → SQL analytics endpoint refresh → Gold refresh → quality audit. The final activity passes `pipeline().RunId` to the SQL audit procedure and throws if the recorded quality status is not PASSED.
-6. The semantic model contains the five business tables with four one-to-many relationships and two independent audit tables. The business and operational dates are separate. Export the actual DAX/model definition before attempting a full recreation.
+### 1. Ingest and transform
+
+Download the [UCI Online Retail Excel file](https://archive.ics.uci.edu/dataset/352/online+retail). Convert to CSV with headers using pandas and openpyxl (install separately for dataset preparation):
+
+```powershell
+python -m pip install pandas openpyxl
+python -c "import pandas as pd; pd.read_excel('Online Retail.xlsx').to_csv('online_retail.csv', index=False)"
+```
+
+Upload the CSV to `Files/online_retail.csv` in Bronze. Import the [Bronze](../notebooks/NB_01_Bronze_Ingestion.ipynb) and [Silver](../notebooks/NB_02_Silver_Transformation.ipynb) notebooks. Configure their respective default lakehouse attachments in Fabric and execute Bronze before Silver. Inspect the quality metrics and rejected rows.
+
+### 2. Create and validate Gold
+
+- Create the seven tables from [Warehouse DDL](../sql/warehouse/dbo/Tables/) in `WH_Gold`. The [SQL project](../sql/warehouse/WH_Gold.sqlproj) is also included for reference. Do not additionally execute `audit_tables.sql` if the audit tables are already created.
+- Create [both stored procedures](../sql/warehouse/dbo/StoredProcedures/). The three-part references assume the Silver lakehouse is named `LH_Silver` and is in the same workspace.
+- Populate `dim_date` before the first Gold refresh. The [date seed helper](../sql/01_seed_dim_date.sql) inserts distinct dates found in Silver, unlike the continuous calendar in the original implementation. Use a continuous calendar for equivalent date coverage.
+- Run `EXEC dbo.usp_Refresh_Gold;` and `EXEC dbo.usp_Log_Data_Quality;` in Gold. Check the reconciliation results and [observability validation queries](../sql/validate_observability.sql). For the original historical source the expected Silver and Gold row counts are both 536,639 and the signed total is £9,748,131.0740.
+
+### 3. Configure and run the pipeline
+
+Use the [exported pipeline JSON](../pipelines/PL_Retail_EndToEnd/pipeline-content.json) and replace resource placeholders in a local copy as described in [export notes](export_notes.md). Configure connections and permissions in the Fabric UI. The six activities follow success dependencies: Bronze → 60-second Spark wait → Silver → SQL endpoint refresh → Gold refresh → quality audit. Silver has three retries at 120-second intervals. The final activity passes the pipeline run ID to the audit procedure and throws if no PASSED record exists.
+
+Run once without concurrent refreshes. Validate the final audit status and pipeline history before continuing.
+
+### 4. Configure the semantic model
+
+Reconstruct or import and rebind the [TMDL definition](../semantic_model/SM_Retail_Analytics/) to the target Warehouse. Check seven tables, four business relationships and the DAX measures. The two audit tables are disconnected from the business dimensions. Reconfigure credentials and permissions in Fabric rather than committing them.
 
 ## Local automation (PowerShell)
 
@@ -56,4 +77,4 @@ The preview writes local report definitions. With the existing workspace/model a
 
 ## Limitations
 
-Full-refresh historical batch processing, interactive authentication, no concurrent refresh/sync guarantee, and no automated failure-injection test suite. A real Spark capacity error was observed and a resource wait was added before the second notebook; this is a mitigation rather than a guarantee against future capacity errors.
+Full-refresh historical batch processing, interactive authentication, no concurrent refresh/sync guarantee, and no automated failure-injection test suite. Sanitized definitions have not been redeployed in a clean tenant. The original source V8 PBIR report definition is not included; V9 is not independently deployable from this repository alone. A real Spark capacity error was observed and a resource wait was added before the second notebook; this is a mitigation rather than a guarantee against future capacity errors.
