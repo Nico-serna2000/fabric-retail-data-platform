@@ -1,0 +1,204 @@
+table fact_sales
+	lineageTag: 70178682-2035-511e-b31e-d6a635afeab1
+	sourceLineageTag: [dbo].[fact_sales]
+
+	measure 'Net Transaction Amount' =
+			
+			SUM(fact_sales[line_amount_gbp])
+		formatString: "£"#,0.00;-"£"#,0.00;"£"#,0.00
+		lineageTag: 961f0aec-1a17-57fc-9a3f-e014f0473f42
+
+		changedProperty = Name
+
+		changedProperty = FormatString
+
+		annotation PBI_FormatHint = {"currencyCulture":"en-GB"}
+
+	measure 'Gross Sales' =
+			
+			CALCULATE(
+			    SUM(fact_sales[line_amount_gbp]),
+			    fact_sales[transaction_type] = "SALE"
+			)
+		formatString: "£"#,0.00;-"£"#,0.00;"£"#,0.00
+		lineageTag: a3ce75b7-5d6f-5ea1-ab5d-3138ff8aa29f
+
+		changedProperty = Name
+
+		changedProperty = FormatString
+
+		annotation PBI_FormatHint = {"currencyCulture":"en-GB"}
+
+	measure Cancellations =
+			
+			CALCULATE(
+			    SUM(fact_sales[line_amount_gbp]),
+			    fact_sales[transaction_type] = "CANCELLATION"
+			)
+		formatString: "£"#,0.00;-"£"#,0.00;"£"#,0.00
+		lineageTag: 50d13ef4-1110-5aaa-aac7-508af90b023c
+
+		changedProperty = Name
+
+		changedProperty = FormatString
+
+		annotation PBI_FormatHint = {"currencyCulture":"en-GB"}
+
+	measure 'Sales Orders' =
+			
+			CALCULATE(
+			    DISTINCTCOUNT(fact_sales[invoice_no]),
+			    fact_sales[transaction_type] = "SALE"
+			)
+		formatString: 0
+		lineageTag: b9d85e07-d194-5f37-9ce8-1b3b134d6d6e
+
+		changedProperty = Name
+
+	measure 'Unique Customers' =
+			
+			CALCULATE(
+			    DISTINCTCOUNT(fact_sales[customer_id]),
+			    fact_sales[customer_id] <> -1
+			)
+		formatString: 0
+		lineageTag: 40c67648-d166-5f73-8c58-b818a566e147
+
+		changedProperty = Name
+
+	measure 'Transaction Lines' =
+			
+			COUNTROWS(fact_sales)
+		formatString: 0
+		lineageTag: 5707703a-93e3-531b-9580-3c951981d4f2
+
+		changedProperty = Name
+
+	measure Countries =
+			
+			DISTINCTCOUNT(fact_sales[country])
+		formatString: 0
+		lineageTag: 7b26c5f3-3fa0-5058-ad0e-3bbc94432862
+
+		changedProperty = Name
+
+	measure 'Cancellation Rate' =
+			
+			DIVIDE(
+			    ABS([Cancellations]),
+			    [Gross Sales],
+			    0
+			)
+		formatString: 0.00%;-0.00%;0.00%
+		lineageTag: 80169833-28f0-5890-b384-42c1c60c9a40
+
+		changedProperty = Name
+
+		changedProperty = FormatString
+
+	column invoice_no
+		dataType: string
+		lineageTag: fcbb4130-7299-50ee-a36c-503eb5c21253
+		sourceLineageTag: invoice_no
+		summarizeBy: none
+		sourceColumn: invoice_no
+
+		annotation SummarizationSetBy = Automatic
+
+	column customer_id
+		dataType: int64
+		formatString: 0
+		lineageTag: 59a46c40-37d4-5339-af43-ff85bd3e07bd
+		sourceLineageTag: customer_id
+		summarizeBy: none
+		sourceColumn: customer_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column stock_code
+		dataType: string
+		lineageTag: d6fb99ad-7821-5c6b-8e0d-fb204c35cb99
+		sourceLineageTag: stock_code
+		summarizeBy: none
+		sourceColumn: stock_code
+
+		annotation SummarizationSetBy = Automatic
+
+	column invoice_date
+		dataType: dateTime
+		formatString: General Date
+		lineageTag: b423194e-2682-5ec8-8d7a-759db68d3357
+		sourceLineageTag: invoice_date
+		summarizeBy: none
+		sourceColumn: invoice_date
+
+		annotation SummarizationSetBy = Automatic
+
+	column country
+		dataType: string
+		lineageTag: 418cbe9e-b8f2-575e-85fd-58bd7b1d61fb
+		sourceLineageTag: country
+		summarizeBy: none
+		sourceColumn: country
+
+		annotation SummarizationSetBy = Automatic
+
+	column invoice_ts
+		dataType: dateTime
+		formatString: General Date
+		lineageTag: 3818310c-4cfa-500b-8486-5e84d8381301
+		sourceLineageTag: invoice_ts
+		summarizeBy: none
+		sourceColumn: invoice_ts
+
+		annotation SummarizationSetBy = Automatic
+
+	column quantity
+		dataType: int64
+		formatString: 0
+		lineageTag: ca8f8652-d42f-5d7e-a187-d5e03763fb13
+		sourceLineageTag: quantity
+		summarizeBy: sum
+		sourceColumn: quantity
+
+		annotation SummarizationSetBy = Automatic
+
+	column unit_price
+		dataType: decimal
+		formatString: "£"#,0.###############;-"£"#,0.###############;"£"#,0.###############
+		lineageTag: ef527704-6d61-551c-a177-ecdcbead5c59
+		sourceLineageTag: unit_price
+		summarizeBy: sum
+		sourceColumn: unit_price
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"currencyCulture":"en-GB"}
+
+	column line_amount_gbp
+		dataType: double
+		lineageTag: df0ca592-91b5-5c06-99f2-19fb5ecb4e49
+		sourceLineageTag: line_amount_gbp
+		summarizeBy: sum
+		sourceColumn: line_amount_gbp
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column transaction_type
+		dataType: string
+		lineageTag: 9928b33c-a87b-5c59-b93a-2a063bb57566
+		sourceLineageTag: transaction_type
+		summarizeBy: none
+		sourceColumn: transaction_type
+
+		annotation SummarizationSetBy = Automatic
+
+	partition fact_sales = entity
+		mode: directLake
+		source
+			entityName: fact_sales
+			schemaName: dbo
+			expressionSource: 'DirectLake - WH_Gold'
+

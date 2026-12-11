@@ -1,0 +1,20 @@
+table dim_country
+	lineageTag: 31814123-6c90-579c-8cae-9b24af5f51a2
+	sourceLineageTag: [dbo].[dim_country]
+
+	column country
+		dataType: string
+		lineageTag: f357d2e3-a7bc-571d-b1b4-9ba8a7a2d11a
+		sourceLineageTag: country
+		summarizeBy: none
+		sourceColumn: country
+
+		annotation SummarizationSetBy = Automatic
+
+	partition dim_country = entity
+		mode: directLake
+		source
+			entityName: dim_country
+			schemaName: dbo
+			expressionSource: 'DirectLake - WH_Gold'
+

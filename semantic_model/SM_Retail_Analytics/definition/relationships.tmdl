@@ -1,0 +1,16 @@
+relationship 2a802271-6090-5238-be3e-f7ed9a88859c
+	fromColumn: fact_sales.customer_id
+	toColumn: dim_customer.customer_id
+
+relationship 842e7b1d-79d8-55e5-abe2-218dfa42a9e5
+	fromColumn: fact_sales.stock_code
+	toColumn: dim_product.stock_code
+
+relationship eb5582cc-56c9-5392-96e4-ab2eb17aadd1
+	fromColumn: fact_sales.country
+	toColumn: dim_country.country
+
+relationship fd65c12a-c25b-5cbc-885b-7fb9649c5127
+	fromColumn: fact_sales.invoice_date
+	toColumn: dim_date.invoice_date
+

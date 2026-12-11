@@ -1,0 +1,70 @@
+table dim_date
+	lineageTag: bc5b08d9-1c61-540e-82af-581ff936a0ad
+	sourceLineageTag: [dbo].[dim_date]
+
+	column invoice_date
+		dataType: dateTime
+		formatString: General Date
+		lineageTag: e7364795-9e7d-5ec9-94a3-e36f91b94de0
+		sourceLineageTag: invoice_date
+		summarizeBy: none
+		sourceColumn: invoice_date
+
+		annotation SummarizationSetBy = Automatic
+
+	column year
+		dataType: int64
+		formatString: 0
+		lineageTag: 93861108-46c3-5d86-b994-873316933883
+		sourceLineageTag: year
+		summarizeBy: none
+		sourceColumn: year
+
+		annotation SummarizationSetBy = Automatic
+
+	column month
+		dataType: int64
+		formatString: 0
+		lineageTag: 0b6edf3d-9ac1-5264-9b06-1cf3fd9a585c
+		sourceLineageTag: month
+		summarizeBy: none
+		sourceColumn: month
+
+		annotation SummarizationSetBy = Automatic
+
+	column day
+		dataType: int64
+		formatString: 0
+		lineageTag: 12af1335-0e4e-539e-935f-85bbc979c1f8
+		sourceLineageTag: day
+		summarizeBy: none
+		sourceColumn: day
+
+		annotation SummarizationSetBy = Automatic
+
+	column quarter
+		dataType: int64
+		formatString: 0
+		lineageTag: 439313b6-c34d-5eef-8f36-4ce7f872df59
+		sourceLineageTag: quarter
+		summarizeBy: none
+		sourceColumn: quarter
+
+		annotation SummarizationSetBy = Automatic
+
+	column month_name
+		dataType: string
+		lineageTag: 0ae463d7-8d2d-55d6-ad73-8f8b015d3f6a
+		sourceLineageTag: month_name
+		summarizeBy: none
+		sourceColumn: month_name
+
+		annotation SummarizationSetBy = Automatic
+
+	partition dim_date = entity
+		mode: directLake
+		source
+			entityName: dim_date
+			schemaName: dbo
+			expressionSource: 'DirectLake - WH_Gold'
+

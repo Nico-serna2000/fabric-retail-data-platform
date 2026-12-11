@@ -1,0 +1,221 @@
+table audit_data_quality
+	lineageTag: ccfb8c5a-9a98-5aeb-9efa-fcb02f2a02e5
+	sourceLineageTag: [dbo].[audit_data_quality]
+
+	measure 'Latest Audit Time' =
+			
+			MAX(audit_data_quality[audit_timestamp])
+		formatString: General Date
+		lineageTag: 7c1bcc79-fc0e-51a9-bfbb-5c6fa1b05a2a
+
+		changedProperty = Name
+
+	measure 'Latest Acceptance Rate' =
+			
+			VAR LastAudit = [Latest Audit Time]
+			RETURN
+			    DIVIDE(
+			        CALCULATE(
+			            SELECTEDVALUE(audit_data_quality[acceptance_rate]),
+			            audit_data_quality[audit_timestamp] = LastAudit
+			        ),
+			        100
+			    )
+		formatString: 0.00%;-0.00%;0.00%
+		lineageTag: 17c70367-35e2-5d5b-917b-a483ea8591a0
+
+		changedProperty = Name
+
+		changedProperty = FormatString
+
+	measure 'Latest Accepted Rows' =
+			
+			VAR LastAudit = [Latest Audit Time]
+			RETURN
+			    CALCULATE(
+			        SELECTEDVALUE(audit_data_quality[accepted_rows]),
+			        audit_data_quality[audit_timestamp] = LastAudit
+			    )
+		formatString: 0
+		lineageTag: 79e389bc-dbb0-52f3-8e27-1ce88d8d5c63
+
+		changedProperty = Name
+
+	measure 'Latest Duplicate Rows' =
+			
+			VAR LastAudit = [Latest Audit Time]
+			RETURN
+			    CALCULATE(
+			        SELECTEDVALUE(audit_data_quality[duplicate_rows]),
+			        audit_data_quality[audit_timestamp] = LastAudit
+			    )
+		formatString: 0
+		lineageTag: e87c3379-b381-58bf-872a-672eb59de443
+
+		changedProperty = Name
+
+	measure 'Latest Rejected Rows' =
+			
+			VAR LastAudit = [Latest Audit Time]
+			RETURN
+			    CALCULATE(
+			        SELECTEDVALUE(audit_data_quality[rejected_rows]),
+			        audit_data_quality[audit_timestamp] = LastAudit
+			    )
+		formatString: 0
+		lineageTag: a7860075-b738-59f2-945c-5d4227ef661f
+
+		changedProperty = Name
+
+	measure 'Latest Reconciliation Difference' =
+			
+			VAR LastAudit = [Latest Audit Time]
+			RETURN
+			    CALCULATE(
+			        SELECTEDVALUE(audit_data_quality[silver_rows])
+			            - SELECTEDVALUE(audit_data_quality[gold_rows]),
+			        audit_data_quality[audit_timestamp] = LastAudit
+			    )
+		formatString: 0
+		lineageTag: aa0199bd-eb04-5021-ad8e-a0501f2990f2
+
+		changedProperty = Name
+
+	column audit_timestamp
+		dataType: dateTime
+		formatString: General Date
+		lineageTag: d1fc4c11-9504-55d8-9bf0-d62be06325d4
+		sourceLineageTag: audit_timestamp
+		summarizeBy: none
+		sourceColumn: audit_timestamp
+
+		annotation SummarizationSetBy = Automatic
+
+	column silver_checked_at
+		dataType: dateTime
+		formatString: General Date
+		lineageTag: 8dc0d58e-7469-5d52-957c-f954f99d0032
+		sourceLineageTag: silver_checked_at
+		summarizeBy: none
+		sourceColumn: silver_checked_at
+
+		annotation SummarizationSetBy = Automatic
+
+	column pipeline_run_id
+		dataType: string
+		lineageTag: ec392d00-91d5-59ff-b999-a7b656582836
+		sourceLineageTag: pipeline_run_id
+		summarizeBy: none
+		sourceColumn: pipeline_run_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column source_rows
+		dataType: int64
+		formatString: 0
+		lineageTag: 35769232-48e8-5ce3-ab81-a53740bbf356
+		sourceLineageTag: source_rows
+		summarizeBy: sum
+		sourceColumn: source_rows
+
+		annotation SummarizationSetBy = Automatic
+
+	column duplicate_rows
+		dataType: int64
+		formatString: 0
+		lineageTag: 8fa8d131-9520-5af5-bd31-f05e6e5d4f05
+		sourceLineageTag: duplicate_rows
+		summarizeBy: sum
+		sourceColumn: duplicate_rows
+
+		annotation SummarizationSetBy = Automatic
+
+	column accepted_rows
+		dataType: int64
+		formatString: 0
+		lineageTag: f0755077-37d2-565d-948c-6799cd916bff
+		sourceLineageTag: accepted_rows
+		summarizeBy: sum
+		sourceColumn: accepted_rows
+
+		annotation SummarizationSetBy = Automatic
+
+	column rejected_rows
+		dataType: int64
+		formatString: 0
+		lineageTag: 8ae1c635-a3bb-5801-bbb1-22282b457409
+		sourceLineageTag: rejected_rows
+		summarizeBy: sum
+		sourceColumn: rejected_rows
+
+		annotation SummarizationSetBy = Automatic
+
+	column silver_rows
+		dataType: int64
+		formatString: 0
+		lineageTag: f562e1ed-99c7-5ad1-b520-22a3f5f118c1
+		sourceLineageTag: silver_rows
+		summarizeBy: sum
+		sourceColumn: silver_rows
+
+		annotation SummarizationSetBy = Automatic
+
+	column gold_rows
+		dataType: int64
+		formatString: 0
+		lineageTag: 3de65407-79cb-527b-ace3-862f60f10f71
+		sourceLineageTag: gold_rows
+		summarizeBy: sum
+		sourceColumn: gold_rows
+
+		annotation SummarizationSetBy = Automatic
+
+	column silver_amount_gbp
+		dataType: double
+		lineageTag: a631b3b8-13ae-5c4d-a301-bfd5ff0883c4
+		sourceLineageTag: silver_amount_gbp
+		summarizeBy: sum
+		sourceColumn: silver_amount_gbp
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column gold_amount_gbp
+		dataType: double
+		lineageTag: da9f2e23-fc78-55dc-adc3-df64a88d0656
+		sourceLineageTag: gold_amount_gbp
+		summarizeBy: sum
+		sourceColumn: gold_amount_gbp
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column acceptance_rate
+		dataType: double
+		lineageTag: 3fd12bfb-ea11-5869-b72a-8afcfdf5c5d5
+		sourceLineageTag: acceptance_rate
+		summarizeBy: sum
+		sourceColumn: acceptance_rate
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column quality_status
+		dataType: string
+		lineageTag: 6a351b29-43ec-5202-a36f-514344cbdb14
+		sourceLineageTag: quality_status
+		summarizeBy: none
+		sourceColumn: quality_status
+
+		annotation SummarizationSetBy = Automatic
+
+	partition audit_data_quality = entity
+		mode: directLake
+		source
+			entityName: audit_data_quality
+			schemaName: dbo
+			expressionSource: 'DirectLake - WH_Gold'
+

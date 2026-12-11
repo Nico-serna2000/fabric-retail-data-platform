@@ -1,0 +1,178 @@
+table audit_pipeline_runs
+	lineageTag: 254279d0-4d9d-58ec-85e6-a5eb8dd3cf0e
+	sourceLineageTag: [dbo].[audit_pipeline_runs]
+
+	measure 'Total Runs' =
+			
+			COUNTROWS(audit_pipeline_runs)
+		formatString: 0
+		lineageTag: a63a9947-59b6-5ddd-a596-bb3c3595aa36
+
+		changedProperty = Name
+
+	measure 'Successful Runs' =
+			
+			CALCULATE(
+			    [Total Runs],
+			    audit_pipeline_runs[status] = "Completed"
+			)
+		formatString: 0
+		lineageTag: ea26ba2e-69bc-53ce-b750-dff0b7e0f14f
+
+		changedProperty = Name
+
+	measure 'Failed Runs' =
+			
+			CALCULATE(
+			    [Total Runs],
+			    audit_pipeline_runs[status] = "Failed"
+			)
+		formatString: 0
+		lineageTag: 3ea4eb97-6dd4-5693-919a-2c9e8f9cc2e2
+
+		changedProperty = Name
+
+	measure 'Pipeline Success Rate' =
+			
+			DIVIDE(
+			    [Successful Runs],
+			    [Successful Runs] + [Failed Runs]
+			)
+		formatString: 0.00%;-0.00%;0.00%
+		lineageTag: bd954a58-167a-5267-ac38-c1ff6dd88c97
+
+		changedProperty = Name
+
+		changedProperty = FormatString
+
+	measure 'Average Successful Duration' =
+			
+			CALCULATE(
+			    AVERAGE(audit_pipeline_runs[duration_seconds]),
+			    audit_pipeline_runs[status] = "Completed"
+			)
+		lineageTag: 88a90cd1-7fe0-5359-983c-2d33211506cc
+
+		changedProperty = Name
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	measure 'Run Duration (s)' =
+			
+			AVERAGE(audit_pipeline_runs[duration_seconds])
+		lineageTag: e769ba1b-aea9-5449-a468-db7e87749907
+
+		changedProperty = Name
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	measure 'Last History Sync' =
+			
+			MAX(audit_pipeline_runs[collected_at])
+		formatString: General Date
+		lineageTag: 9ab1259d-eb22-552f-aa11-02812c96f15b
+
+		changedProperty = Name
+
+	column run_id
+		dataType: string
+		lineageTag: 47fe937a-0574-5842-8c81-a5644a95a908
+		sourceLineageTag: run_id
+		summarizeBy: none
+		sourceColumn: run_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column pipeline_name
+		dataType: string
+		lineageTag: 30036356-6cec-56b7-ba0a-062c2ffc2d2d
+		sourceLineageTag: pipeline_name
+		summarizeBy: none
+		sourceColumn: pipeline_name
+
+		annotation SummarizationSetBy = Automatic
+
+	column status
+		dataType: string
+		lineageTag: 268b97cb-58c5-5b02-9251-19de67675cdb
+		sourceLineageTag: status
+		summarizeBy: none
+		sourceColumn: status
+
+		annotation SummarizationSetBy = Automatic
+
+	column invoke_type
+		dataType: string
+		lineageTag: 02d16ee2-f7bc-5552-bc98-08fe6b531413
+		sourceLineageTag: invoke_type
+		summarizeBy: none
+		sourceColumn: invoke_type
+
+		annotation SummarizationSetBy = Automatic
+
+	column start_time_utc
+		dataType: dateTime
+		formatString: General Date
+		lineageTag: 24eff306-049f-5c46-a9f0-6f5e82651302
+		sourceLineageTag: start_time_utc
+		summarizeBy: none
+		sourceColumn: start_time_utc
+
+		annotation SummarizationSetBy = Automatic
+
+	column end_time_utc
+		dataType: dateTime
+		formatString: General Date
+		lineageTag: 318f9119-7edf-5a27-a37f-1d6a25ff27b8
+		sourceLineageTag: end_time_utc
+		summarizeBy: none
+		sourceColumn: end_time_utc
+
+		annotation SummarizationSetBy = Automatic
+
+	column duration_seconds
+		dataType: double
+		lineageTag: 42679236-a433-5d10-9e25-1f5cfb17c975
+		sourceLineageTag: duration_seconds
+		summarizeBy: sum
+		sourceColumn: duration_seconds
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column error_code
+		dataType: string
+		lineageTag: 6c328fbc-decf-5c55-b79a-4c4a7f8c1f52
+		sourceLineageTag: error_code
+		summarizeBy: none
+		sourceColumn: error_code
+
+		annotation SummarizationSetBy = Automatic
+
+	column error_message
+		dataType: string
+		lineageTag: 400aafda-bdd7-5a2b-8348-fcf227d511db
+		sourceLineageTag: error_message
+		summarizeBy: none
+		sourceColumn: error_message
+
+		annotation SummarizationSetBy = Automatic
+
+	column collected_at
+		dataType: dateTime
+		formatString: General Date
+		lineageTag: f613f613-d7ea-565a-a36e-91d777e7bc54
+		sourceLineageTag: collected_at
+		summarizeBy: none
+		sourceColumn: collected_at
+
+		annotation SummarizationSetBy = Automatic
+
+	partition audit_pipeline_runs = entity
+		mode: directLake
+		source
+			entityName: audit_pipeline_runs
+			schemaName: dbo
+			expressionSource: 'DirectLake - WH_Gold'
+

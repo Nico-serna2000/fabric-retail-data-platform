@@ -1,0 +1,181 @@
+{
+  "properties": {
+    "activities": [
+      {
+        "name": "01_Bronze_Ingestion",
+        "type": "TridentNotebook",
+        "dependsOn": [],
+        "policy": {
+          "timeout": "0.12:00:00",
+          "retry": 0,
+          "retryIntervalInSeconds": 30,
+          "secureOutput": false,
+          "secureInput": false
+        },
+        "typeProperties": {
+          "notebookId": "<BRONZE_NOTEBOOK_ID>",
+          "workspaceId": "<WORKSPACE_ID>"
+        }
+      },
+      {
+        "name": "02_Silver_Transformation",
+        "type": "TridentNotebook",
+        "dependsOn": [
+          {
+            "activity": "Wait_Spark_Resources",
+            "dependencyConditions": [
+              "Succeeded"
+            ]
+          }
+        ],
+        "policy": {
+          "timeout": "0.00:30:00",
+          "retry": 3,
+          "retryIntervalInSeconds": 120,
+          "secureOutput": false,
+          "secureInput": false
+        },
+        "typeProperties": {
+          "notebookId": "<SILVER_NOTEBOOK_ID>",
+          "workspaceId": "<WORKSPACE_ID>"
+        }
+      },
+      {
+        "name": "03_Refresh_SQL_Endpoint",
+        "type": "RefreshSqlEndpoint",
+        "dependsOn": [
+          {
+            "activity": "02_Silver_Transformation",
+            "dependencyConditions": [
+              "Succeeded"
+            ]
+          }
+        ],
+        "policy": {
+          "timeout": "0.12:00:00",
+          "retry": 0,
+          "retryIntervalInSeconds": 30,
+          "secureOutput": false,
+          "secureInput": false
+        },
+        "typeProperties": {
+          "sqlEndpointId": "<SILVER_SQL_ENDPOINT_ID>",
+          "workspaceId": "<WORKSPACE_ID>",
+          "recreateTables": false
+        },
+        "externalReferences": {
+          "connection": "<SQL_ENDPOINT_CONNECTION_ID>"
+        }
+      },
+      {
+        "name": "04_Gold_Refresh",
+        "type": "Script",
+        "dependsOn": [
+          {
+            "activity": "03_Refresh_SQL_Endpoint",
+            "dependencyConditions": [
+              "Succeeded"
+            ]
+          }
+        ],
+        "policy": {
+          "timeout": "0.12:00:00",
+          "retry": 0,
+          "retryIntervalInSeconds": 30,
+          "secureOutput": false,
+          "secureInput": false
+        },
+        "linkedService": {
+          "name": "WH_Gold",
+          "properties": {
+            "annotations": [],
+            "type": "DataWarehouse",
+            "typeProperties": {
+              "endpoint": "<GOLD_SQL_HOSTNAME>",
+              "artifactId": "<GOLD_WAREHOUSE_ID>",
+              "workspaceId": "<WORKSPACE_ID>"
+            }
+          }
+        },
+        "typeProperties": {
+          "scripts": [
+            {
+              "type": "Query",
+              "text": {
+                "value": "EXEC dbo.usp_Refresh_Gold;",
+                "type": "Expression"
+              }
+            }
+          ],
+          "scriptBlockExecutionTimeout": "02:00:00"
+        }
+      },
+      {
+        "name": "Wait_Spark_Resources",
+        "type": "Wait",
+        "dependsOn": [
+          {
+            "activity": "01_Bronze_Ingestion",
+            "dependencyConditions": [
+              "Succeeded"
+            ]
+          }
+        ],
+        "typeProperties": {
+          "waitTimeInSeconds": 60
+        }
+      },
+      {
+        "name": "05_Log_Data_Quality",
+        "type": "Script",
+        "dependsOn": [
+          {
+            "activity": "04_Gold_Refresh",
+            "dependencyConditions": [
+              "Succeeded"
+            ]
+          }
+        ],
+        "policy": {
+          "timeout": "0.00:10:00",
+          "retry": 0,
+          "retryIntervalInSeconds": 30,
+          "secureOutput": false,
+          "secureInput": false
+        },
+        "linkedService": {
+          "name": "WH_Gold",
+          "properties": {
+            "annotations": [],
+            "type": "DataWarehouse",
+            "typeProperties": {
+              "endpoint": "<GOLD_SQL_HOSTNAME>",
+              "artifactId": "<GOLD_WAREHOUSE_ID>",
+              "workspaceId": "<WORKSPACE_ID>"
+            }
+          }
+        },
+        "typeProperties": {
+          "scripts": [
+            {
+              "parameters": [
+                {
+                  "name": "run_id",
+                  "type": "String",
+                  "value": "@pipeline().RunId",
+                  "direction": "Input"
+                }
+              ],
+              "type": "Query",
+              "text": {
+                "value": "EXEC dbo.usp_Log_Data_Quality\n    @pipeline_run_id = @run_id;\n\nIF NOT EXISTS (\n    SELECT 1\n    FROM dbo.audit_data_quality\n    WHERE pipeline_run_id = @run_id\n      AND quality_status = 'PASSED'\n)\nBEGIN\n    THROW 50001, 'Data quality validation failed.', 1;\nEND;\n\nSELECT *\nFROM dbo.audit_data_quality\nWHERE pipeline_run_id = @run_id;",
+                "type": "Expression"
+              }
+            }
+          ],
+          "scriptBlockExecutionTimeout": "02:00:00"
+        }
+      }
+    ]
+  }
+}

@@ -1,0 +1,30 @@
+table dim_customer
+	lineageTag: 1cf70ea6-faac-567a-983f-b6d52c92f9a8
+	sourceLineageTag: [dbo].[dim_customer]
+
+	column customer_id
+		dataType: int64
+		formatString: 0
+		lineageTag: 22088667-f061-5346-9fc0-4c177454f53d
+		sourceLineageTag: customer_id
+		summarizeBy: none
+		sourceColumn: customer_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column customer_type
+		dataType: string
+		lineageTag: 8e160e16-7fb4-5b00-a779-1cd1af233cee
+		sourceLineageTag: customer_type
+		summarizeBy: none
+		sourceColumn: customer_type
+
+		annotation SummarizationSetBy = Automatic
+
+	partition dim_customer = entity
+		mode: directLake
+		source
+			entityName: dim_customer
+			schemaName: dbo
+			expressionSource: 'DirectLake - WH_Gold'
+

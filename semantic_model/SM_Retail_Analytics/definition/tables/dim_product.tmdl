@@ -1,0 +1,29 @@
+table dim_product
+	lineageTag: 82719852-db5d-55c2-b699-578cd749935d
+	sourceLineageTag: [dbo].[dim_product]
+
+	column stock_code
+		dataType: string
+		lineageTag: b94bbe50-06f5-53fe-a59e-93bfcaf4da3e
+		sourceLineageTag: stock_code
+		summarizeBy: none
+		sourceColumn: stock_code
+
+		annotation SummarizationSetBy = Automatic
+
+	column description
+		dataType: string
+		lineageTag: a087fac3-498a-51ef-861f-6f348b36584e
+		sourceLineageTag: description
+		summarizeBy: none
+		sourceColumn: description
+
+		annotation SummarizationSetBy = Automatic
+
+	partition dim_product = entity
+		mode: directLake
+		source
+			entityName: dim_product
+			schemaName: dbo
+			expressionSource: 'DirectLake - WH_Gold'
+
