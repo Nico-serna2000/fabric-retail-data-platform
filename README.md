@@ -46,6 +46,8 @@ flowchart TD
 
 ![Data platform architecture and validation](screenshots/data_platform.png)
 
+*Historical architecture page: the five business tables exclude the two operational audit tables. The five-activity manual execution shown predates the final six-activity pipeline, which adds the quality audit.*
+
 ## Engineering implementation
 
 ### 1. Ingestion and data quality — PySpark
