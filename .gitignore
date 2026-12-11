@@ -1,0 +1,20 @@
+# Local configuration and credentials
+.env
+.env.*
+!.env.example
+*.pem
+*.pfx
+*.key
+*.private.*
+observability_private/
+retail_report*_generated/
+logs/
+# Local data and caches
+data/
+*.csv
+*.xlsx
+*.zip
+__pycache__/
+*.py[cod]
+.venv/
+.ipynb_checkpoints/
